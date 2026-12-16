@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="120">
+<title>Painel GymRats</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f5f7;--surface:#ffffff;--surface-2:#f8f9fb;--line:#e6e8ec;--grid:#eef0f3;
+  --text:#191919;--text-2:#666666;--text-3:#8a8f98;
+  --t-vermelha:#ec4647;--t-azul:#257de0;--t-verde:#008a17;--t-amarela:#f2a600;
+  --good:#0aac23;--warn:#fbb315;--crit:#dc3c3d;--accent:#191919;
+  --me:#fff6d6;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --bg:#111111;--surface:#191919;--surface-2:#202020;--line:#2c2c2c;--grid:#262626;
+    --text:#efefef;--text-2:#9c9c9c;--text-3:#7a7a7a;
+    --t-vermelha:#ec4647;--t-azul:#338ced;--t-verde:#008a17;--t-amarela:#d28e05;
+    --accent:#efefef;--me:#2e2812;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#111111;--surface:#191919;--surface-2:#202020;--line:#2c2c2c;--grid:#262626;
+  --text:#efefef;--text-2:#9c9c9c;--text-3:#7a7a7a;
+  --t-vermelha:#ec4647;--t-azul:#338ced;--t-verde:#008a17;--t-amarela:#d28e05;
+  --accent:#efefef;--me:#2e2812;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 56px}
+.num{font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:24px;margin:0;letter-spacing:-.01em}
+.sub{color:var(--text-2);font-size:13px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);background:var(--surface);border:1px solid var(--line);padding:5px 10px;border-radius:99px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--text-3)}
+.live.on i{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
+.btn{font:inherit;font-size:13px;color:var(--text-2);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:5px 10px;cursor:pointer}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:16px;margin:0 0 4px}
+.cap{color:var(--text-2);font-size:12.5px;margin:0 0 12px}
+/* faixa "minha situação" */
+.mine{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media(max-width:900px){.mine{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.mine{grid-template-columns:1fr}}
+.kpi .lbl{font-size:12px;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em}
+.kpi .big{font-size:34px;font-weight:800;line-height:1.1;margin:4px 0 2px}
+.kpi .det{font-size:13px;color:var(--text-2)}
+.kpi .det b{color:var(--text)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--text)}
+.tag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sc,var(--text-3))}
+.tag.good{--sc:var(--good)}.tag.bad{--sc:var(--crit)}.tag.even{--sc:var(--text-3)}
+/* tabs */
+nav{display:flex;gap:6px;margin:4px 0 14px;flex-wrap:wrap}
+nav button{font:inherit;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--text-2);padding:8px 14px;border-radius:99px;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.view{display:none}.view.on{display:block}
+/* equipes */
+.teams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+@media(max-width:900px){.teams{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.team{position:relative;overflow:hidden}
+.team::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--tc)}
+.team.mine-team{box-shadow:0 0 0 2px var(--tc) inset}
+.team .top{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--tc);margin-right:6px;vertical-align:0}
+.team .rank{font-size:12px;color:var(--text-2);font-weight:600}
+.team .tot{font-size:40px;font-weight:800;line-height:1.05;margin:6px 0 0}
+.team .unit{font-size:12px;color:var(--text-2)}
+.team .row{display:flex;justify-content:space-between;font-size:13px;color:var(--text-2);margin-top:8px;gap:8px;flex-wrap:wrap}
+.team .row b{color:var(--text)}
+.grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin-bottom:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--text-2);margin:-4px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:3px;border-radius:2px;background:var(--tc)}
+svg text{fill:var(--text-2);font:11.5px system-ui,"Segoe UI",sans-serif}
+svg .end{fill:var(--text);font-weight:600;font-size:12px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:11.5px;color:var(--text-2);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+td.r,th.r{text-align:right}
+th.today,td.today{background:var(--surface-2)}
+td.fut{color:var(--text-3)}
+tr.me td{background:var(--me);font-weight:700}
+tr.tot td{font-weight:800}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2)}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tc)}
+/* elencos */
+.rosters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.rosters{grid-template-columns:1fr}}
+.roster h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13.5px}
+.mrow:first-of-type{border-top:0}
+.mrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow.me-row .nm{font-weight:800}
+.cells{display:flex;gap:3px}
+.cell{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:700;border:1px solid var(--line);color:var(--text-3);background:var(--surface)}
+.cell.on{background:color-mix(in srgb,var(--tc) 30%,var(--surface));border-color:var(--tc);color:var(--text)}
+.cell.fut{border-style:dashed;background:transparent}
+.cell.today{outline:2px solid var(--text-2);outline-offset:1px}
+.cell.fora{border-color:transparent;background:transparent;color:var(--text-3)}
+.st{font-size:12px;font-weight:600;min-width:92px;text-align:right;display:inline-flex;gap:5px;justify-content:flex-end;align-items:center}
+.st .ic{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:10px;color:#fff;font-weight:900}
+.st.good .ic{background:var(--good)}.st.warn .ic{background:var(--warn);color:#191919}.st.crit .ic{background:var(--crit)}
+/* por dia */
+.days{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.days button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:6px 11px;border-radius:10px;cursor:pointer;min-width:64px}
+.days button small{display:block;font-weight:500;color:var(--text-2);font-size:11px}
+.days button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.days button:disabled{opacity:.45;cursor:default}
+.hbar{display:grid;grid-template-columns:110px minmax(0,1fr) 40px;gap:10px;align-items:center;margin:7px 0;font-size:13.5px}
+.hbar .track{height:14px;border-radius:0 4px 4px 0;background:var(--grid)}
+.hbar .fill{height:100%;border-radius:0 4px 4px 0;background:var(--tc);min-width:2px}
+.who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+@media(max-width:900px){.who{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.who{grid-template-columns:1fr}}
+.who ul{list-style:none;margin:6px 0 0;padding:0;font-size:13px}
+.who li{display:flex;justify-content:space-between;padding:2px 0}
+.who li.no{color:var(--text-3)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filters button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--surface);color:var(--text-2);padding:5px 10px;border-radius:99px;cursor:pointer}
+.filters button[aria-pressed="true"]{color:var(--text);border-color:var(--accent)}
+.notes{margin-top:16px;font-size:13px;color:var(--text-2)}
+.notes ul{margin:6px 0;padding-left:18px}
+#tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12.5px;box-shadow:0 6px 18px rgba(0,0,0,.12);display:none;z-index:9}
+.empty{color:var(--text-2);font-size:14px;padding:12px 0}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Desafio Especial de Dezembro</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="live" id="live"><i></i><span></span></span>
+      <button class="btn" id="theme" title="Alternar tema">◐ Tema</button>
+    </div>
+  </header>
+
+  <section class="mine" id="mine"></section>
+
+  <nav role="tablist">
+    <button role="tab" data-v="equipes">Equipes</button>
+    <button role="tab" data-v="dia">Por dia</button>
+    <button role="tab" data-v="ranking">Ranking geral</button>
+  </nav>
+
+  <div class="view" id="v-equipes">
+    <div class="teams" id="teams"></div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Check-ins acumulados por equipe</h2>
+        <p class="cap" id="chartcap"></p>
+        <div class="legend" id="legend"></div>
+        <div id="chart"></div>
+      </div>
+      <div class="card">
+        <h2>Check-ins por dia</h2>
+        <p class="cap">Soma de check-ins de cada equipe em cada dia da missão.</p>
+        <div class="tbl" id="daytable"></div>
+      </div>
+    </div>
+    <div class="rosters" id="rosters"></div>
+  </div>
+
+  <div class="view" id="v-dia">
+    <div class="card">
+      <h2 id="daytitle">Por dia</h2>
+      <p class="cap">Check-ins de cada equipe no dia escolhido, e quem treinou ou ainda não treinou.</p>
+      <div class="days" id="daybtns"></div>
+      <div id="daybars"></div>
+      <div class="who" id="daywho"></div>
+    </div>
+  </div>
+
+  <div class="view" id="v-ranking">
+    <div class="card">
+      <h2>Ranking geral do desafio</h2>
+      <p class="cap">Critérios: 1º dias ativos · 2º check-ins + créditos bônus · 3º missões concluídas. Bônus e missões vêm do ranking oficial da organizadora.</p>
+      <div class="filters" id="filters"></div>
+      <div class="tbl" id="ranktable"></div>
+    </div>
+  </div>
+
+  <div class="notes" id="notes"></div>
+</main>
+<div id="tip"></div>
+
+<script id="dados" type="application/json">{"gerado": "16/12 09:41", "ult_pdf": null, "ult_api": "2026-12-16T09:33", "n_snaps": 0, "meu_nome": "Guilherme Meister", "minha_equipe": "VERDE", "missao": {"dias": ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21"], "cobertos": ["2026-12-15", "2026-12-16"], "hoje": "2026-12-16", "meta": 3, "atualizado_dia": {"2026-12-16": "2026-12-16T08:50", "2026-12-15": "2026-12-16T09:23"}, "nome": "Missão por equipes"}, "equipes": [{"nome": "VERDE", "total": 23, "conhecidos": 8, "n": 8, "por_dia": {"2026-12-15": 19, "2026-12-16": 4}, "membros": [{"nome": "Guilherme Meister", "checkins": 8, "dias": 2, "por_dia": {"2026-12-15": 6, "2026-12-16": 2}, "desde": null, "ok": false, "falta": 1, "hoje": 2, "risco": false}, {"nome": "Nilberto Siqueira", "checkins": 3, "dias": 1, "por_dia": {"2026-12-15": 3, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Natan", "checkins": 4, "dias": 2, "por_dia": {"2026-12-15": 3, "2026-12-16": 1}, "desde": null, "ok": false, "falta": 1, "hoje": 1, "risco": false}, {"nome": "Camila", "checkins": 2, "dias": 1, "por_dia": {"2026-12-15": 2, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Thauanne Rayssa", "checkins": 1, "dias": 1, "por_dia": {"2026-12-15": 1, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Ary Júnior", "checkins": 2, "dias": 2, "por_dia": {"2026-12-15": 1, "2026-12-16": 1}, "desde": null, "ok": false, "falta": 1, "hoje": 1, "risco": false}, {"nome": "Guilherme Abrantes", "checkins": 0, "dias": 0, "por_dia": {"2026-12-15": 0, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 3, "hoje": 0, "risco": false}, {"nome": "Matheus Menezes", "checkins": 3, "dias": 1, "por_dia": {"2026-12-15": 3, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}], "minha": true}, {"nome": "VERMELHA", "total": 22, "conhecidos": 8, "n": 8, "por_dia": {"2026-12-15": 18, "2026-12-16": 4}, "membros": [{"nome": "Fernanda dos Santos", "checkins": 5, "dias": 2, "por_dia": {"2026-12-15": 4, "2026-12-16": 1}, "desde": null, "ok": false, "falta": 1, "hoje": 1, "risco": false}, {"nome": "Júlia Eduarda", "checkins": 6, "dias": 2, "por_dia": {"2026-12-15": 3, "2026-12-16": 3}, "desde": null, "ok": false, "falta": 1, "hoje": 3, "risco": false}, {"nome": "Daniel Alves", "checkins": 2, "dias": 1, "por_dia": {"2026-12-15": 2, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Yuri Melo", "checkins": 2, "dias": 1, "por_dia": {"2026-12-15": 2, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Raquel", "checkins": 2, "dias": 1, "por_dia": {"2026-12-15": 2, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Maísa", "checkins": 2, "dias": 1, "por_dia": {"2026-12-15": 2, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Gabriela Manzan", "checkins": 1, "dias": 1, "por_dia": {"2026-12-15": 1, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Gabriel Pires", "checkins": 2, "dias": 1, "por_dia": {"2026-12-15": 2, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}], "minha": false}, {"nome": "AZUL", "total": 17, "conhecidos": 8, "n": 8, "por_dia": {"2026-12-15": 17, "2026-12-16": 0}, "membros": [{"nome": "Cícero", "checkins": 5, "dias": 1, "por_dia": {"2026-12-15": 5, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Isabella Pires", "checkins": 3, "dias": 1, "por_dia": {"2026-12-15": 3, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Victor Hugo", "checkins": 3, "dias": 1, "por_dia": {"2026-12-15": 3, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Felipe Selles", "checkins": 0, "dias": 0, "por_dia": {"2026-12-15": 0, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 3, "hoje": 0, "risco": false}, {"nome": "Nathalia Castro", "checkins": 0, "dias": 0, "por_dia": {"2026-12-15": 0, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 3, "hoje": 0, "risco": false}, {"nome": "Samuel Alves", "checkins": 2, "dias": 1, "por_dia": {"2026-12-15": 2, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Igor Cavalcante", "checkins": 1, "dias": 1, "por_dia": {"2026-12-15": 1, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Maria Eduarda Busche", "checkins": 3, "dias": 1, "por_dia": {"2026-12-15": 3, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}], "minha": false}, {"nome": "AMARELA", "total": 17, "conhecidos": 9, "n": 9, "por_dia": {"2026-12-15": 15, "2026-12-16": 2}, "membros": [{"nome": "Ana Clara", "checkins": 5, "dias": 1, "por_dia": {"2026-12-15": 5, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Ana Luisa Santos", "checkins": 2, "dias": 1, "por_dia": {"2026-12-15": 2, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Beatriz Paiva", "checkins": 1, "dias": 1, "por_dia": {"2026-12-15": 1, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Erika", "checkins": 2, "dias": 1, "por_dia": {"2026-12-15": 2, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Iago Xoteslem", "checkins": 2, "dias": 1, "por_dia": {"2026-12-15": 2, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Catarine Yukari", "checkins": 1, "dias": 1, "por_dia": {"2026-12-15": 1, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Felipe Alves", "checkins": 1, "dias": 1, "por_dia": {"2026-12-15": 1, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "César", "checkins": 1, "dias": 1, "por_dia": {"2026-12-15": 1, "2026-12-16": 0}, "desde": null, "ok": false, "falta": 2, "hoje": 0, "risco": false}, {"nome": "Gabriel azeredo", "checkins": 2, "dias": 1, "por_dia": {"2026-12-16": 2}, "desde": "2026-12-16", "ok": false, "falta": 2, "hoje": 2, "risco": false}], "minha": false}], "ranking": [{"nome": "Guilherme Meister", "equipe": "VERDE", "dias": 16, "checkins": 61, "bonus": 0, "cb": 61, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 1}, {"nome": "Fernanda dos Santos", "equipe": "VERMELHA", "dias": 16, "checkins": 53, "bonus": 0, "cb": 53, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 2}, {"nome": "Júlia Eduarda", "equipe": "VERMELHA", "dias": 16, "checkins": 39, "bonus": 0, "cb": 39, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 3}, {"nome": "Natan", "equipe": "VERDE", "dias": 16, "checkins": 32, "bonus": 0, "cb": 32, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 4}, {"nome": "Ana Luisa Santos", "equipe": "AMARELA", "dias": 16, "checkins": 31, "bonus": 0, "cb": 31, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 5}, {"nome": "Cícero", "equipe": "AZUL", "dias": 15, "checkins": 46, "bonus": 0, "cb": 46, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 6}, {"nome": "Ana Clara", "equipe": "AMARELA", "dias": 15, "checkins": 43, "bonus": 0, "cb": 43, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 7}, {"nome": "Isabella Pires", "equipe": "AZUL", "dias": 15, "checkins": 33, "bonus": 0, "cb": 33, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 8}, {"nome": "Victor Hugo", "equipe": "AZUL", "dias": 15, "checkins": 29, "bonus": 0, "cb": 29, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 9}, {"nome": "Nilberto Siqueira", "equipe": "VERDE", "dias": 15, "checkins": 26, "bonus": 0, "cb": 26, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 10}, {"nome": "Daniel Alves", "equipe": "VERMELHA", "dias": 15, "checkins": 24, "bonus": 0, "cb": 24, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 11}, {"nome": "Beatriz Paiva", "equipe": "AMARELA", "dias": 14, "checkins": 33, "bonus": 0, "cb": 33, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 12}, {"nome": "Erika", "equipe": "AMARELA", "dias": 14, "checkins": 28, "bonus": 0, "cb": 28, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 13}, {"nome": "Camila", "equipe": "VERDE", "dias": 13, "checkins": 26, "bonus": 0, "cb": 26, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 14}, {"nome": "Yuri Melo", "equipe": "VERMELHA", "dias": 13, "checkins": 19, "bonus": 0, "cb": 19, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 15}, {"nome": "Raquel", "equipe": "VERMELHA", "dias": 12, "checkins": 26, "bonus": 0, "cb": 26, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 16}, {"nome": "Thauanne Rayssa", "equipe": "VERDE", "dias": 12, "checkins": 18, "bonus": 0, "cb": 18, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 17}, {"nome": "Iago Xoteslem", "equipe": "AMARELA", "dias": 12, "checkins": 18, "bonus": 0, "cb": 18, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 17}, {"nome": "Ary Júnior", "equipe": "VERDE", "dias": 12, "checkins": 14, "bonus": 0, "cb": 14, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 19}, {"nome": "Nathalia Castro", "equipe": "AZUL", "dias": 11, "checkins": 22, "bonus": 0, "cb": 22, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 20}, {"nome": "Felipe Selles", "equipe": "AZUL", "dias": 11, "checkins": 18, "bonus": 0, "cb": 18, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 21}, {"nome": "Maísa", "equipe": "VERMELHA", "dias": 10, "checkins": 16, "bonus": 0, "cb": 16, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 22}, {"nome": "Samuel Alves", "equipe": "AZUL", "dias": 10, "checkins": 14, "bonus": 0, "cb": 14, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 23}, {"nome": "Catarine Yukari", "equipe": "AMARELA", "dias": 10, "checkins": 13, "bonus": 0, "cb": 13, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 24}, {"nome": "Felipe Alves", "equipe": "AMARELA", "dias": 8, "checkins": 11, "bonus": 0, "cb": 11, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 25}, {"nome": "Igor Cavalcante", "equipe": "AZUL", "dias": 8, "checkins": 10, "bonus": 0, "cb": 10, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 26}, {"nome": "Guilherme Abrantes", "equipe": "VERDE", "dias": 6, "checkins": 8, "bonus": 0, "cb": 8, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 27}, {"nome": "Gabriela Manzan", "equipe": "VERMELHA", "dias": 6, "checkins": 6, "bonus": 0, "cb": 6, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 28}, {"nome": "Gabriel Pires", "equipe": "VERMELHA", "dias": 5, "checkins": 6, "bonus": 0, "cb": 6, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 29}, {"nome": "Maria Eduarda Busche", "equipe": "AZUL", "dias": 4, "checkins": 8, "bonus": 0, "cb": 8, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 30}, {"nome": "Matheus Menezes", "equipe": "VERDE", "dias": 3, "checkins": 5, "bonus": 0, "cb": 5, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 31}, {"nome": "César", "equipe": "AMARELA", "dias": 3, "checkins": 3, "bonus": 0, "cb": 3, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 32}, {"nome": "Gabriel azeredo", "equipe": "AMARELA", "dias": 2, "checkins": 3, "bonus": 0, "cb": 3, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 33}, {"nome": "Julia", "equipe": null, "dias": 1, "checkins": 2, "bonus": 0, "cb": 2, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 34}, {"nome": "Regia Cristina", "equipe": null, "dias": 1, "checkins": 1, "bonus": 0, "cb": 1, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 35}, {"nome": "Júlia Tauil", "equipe": null, "dias": 0, "checkins": 0, "bonus": 0, "cb": 0, "missoes": 0, "tem_dados": true, "atualizado": "2026-12-16T09:33", "pos": 36}], "eu": {"pos": 1, "dias": 16, "cb": 61, "missoes": 0, "comp": [{"nome": "Fernanda dos Santos", "pos": 2, "d": {"dias": 0, "cb": 8, "missoes": 0}, "estado": "à frente (decide: check-ins + bônus)", "frente": true}, {"nome": "Júlia Eduarda", "pos": 3, "d": {"dias": 0, "cb": 22, "missoes": 0}, "estado": "à frente (decide: check-ins + bônus)", "frente": true}]}, "avisos": [], "nao_rec": [], "recarregar_seg": 120}</script>
+<script>
+(function(){
+const D = JSON.parse(document.getElementById('dados').textContent);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TC = n => `var(--t-${(n||'').toLowerCase()})`;
+const nomeEq = n => n ? n.charAt(0) + n.slice(1).toLowerCase() : '';
+const fmt = v => v === null || v === undefined ? '—' : v;
+const sgn = v => v > 0 ? '+' + v : String(v);
+const M = D.missao, dias = M.dias, cob = new Set(M.cobertos), hoje = M.hoje;
+const ddmm = d => d.slice(8,10) + '/' + d.slice(5,7);
+const SEM = ['dom','seg','ter','qua','qui','sex','sáb'];
+const wd = d => SEM[new Date(d + 'T12:00:00').getDay()];
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+                set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+
+// tema
+const th = store.get('gr-theme'); if (th) document.documentElement.dataset.theme = th;
+$('#theme').onclick = () => {
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const cur = document.documentElement.dataset.theme || (dark ? 'dark' : 'light');
+  const nx = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = nx; store.set('gr-theme', nx);
+};
+
+// cabeçalho
+const ultApi = D.ult_api ? new Date(D.ult_api) : null;
+const minAtras = ultApi ? Math.round((Date.now() - ultApi) / 60000) : null;
+const live = $('#live');
+if (ultApi && minAtras < 45) live.classList.add('on');
+live.querySelector('span').textContent = ultApi ? `Atualizado há ${minAtras} min` : 'Sem dados ainda';
+$('#sub').textContent = `${M.nome}: ${ddmm(dias[0])} a ${ddmm(dias[dias.length-1])} · painel gerado ${D.gerado}` +
+  (D.ult_pdf ? ` · último PDF ${D.ult_pdf.replace('T',' ')}` : '');
+
+// tooltip
+const tip = $('#tip');
+function showTip(e, html){ tip.innerHTML = html; tip.style.display = 'block';
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
+function hideTip(){ tip.style.display = 'none'; }
+
+// ordem fixa de cor por equipe (identidade, não posição)
+const equipes = D.equipes;
+const minha = equipes.find(e => e.minha);
+
+// faixa "minha situação"
+(function(){
+  const box = $('#mine'); const eu = D.eu; let h = '';
+  if (eu) {
+    h += `<div class="card kpi"><div class="lbl">Minha posição geral</div><div class="big num">${eu.pos}º</div>
+      <div class="det"><b>${fmt(eu.dias)}</b> dias ativos · <b>${eu.cb}</b> check-ins+bônus · <b>${eu.missoes}</b> missões</div></div>`;
+    eu.comp.slice(0,2).forEach(c => {
+      const cls = c.frente ? 'good' : (c.estado.startsWith('empatado') ? 'even' : 'bad');
+      h += `<div class="card kpi"><div class="lbl">vs ${c.pos}º · ${esc(c.nome)}</div>
+        <div class="big num">${sgn(c.d.dias)}<span style="font-size:14px;font-weight:600;color:var(--text-2)"> dias</span></div>
+        <div class="det">check-ins+bônus <b>${sgn(c.d.cb)}</b> · missões <b>${sgn(c.d.missoes)}</b></div>
+        <div style="margin-top:6px"><span class="tag ${cls}">${esc(c.estado)}</span></div></div>`;
+    });
+  } else {
+    h += `<div class="card kpi"><div class="lbl">Minha posição geral</div><div class="big">—</div><div class="det">Sem dados ainda</div></div>`;
+  }
+  if (minha) {
+    const pos = equipes.indexOf(minha) + 1, lider = equipes[0];
+    const segundo = equipes[1];
+    const det = pos === 1 ? (segundo ? `<b>${sgn(minha.total - segundo.total)}</b> sobre a ${esc(nomeEq(segundo.nome))}` : '')
+                          : `<b>${minha.total - lider.total}</b> para a ${esc(nomeEq(lider.nome))}`;
+    const falt = minha.membros.filter(m => !m.ok).length;
+    h += `<div class="card kpi" style="box-shadow:inset 4px 0 0 ${TC(minha.nome)}"><div class="lbl">Equipe ${esc(nomeEq(minha.nome))} na missão</div>
+      <div class="big num">${pos}º <span style="font-size:14px;font-weight:600;color:var(--text-2)">${minha.total} check-ins</span></div>
+      <div class="det">${det}</div><div class="det">${falt ? `<b>${falt}</b> ainda sem ${M.meta} dias ativos` : `todos com ${M.meta}+ dias ✓`}</div></div>`;
+  }
+  box.innerHTML = h;
+})();
+
+// cards das equipes
+(function(){
+  const lider = equipes[0] ? equipes[0].total : 0;
+  $('#teams').innerHTML = equipes.map((e, i) => {
+    const hj = cob.has(hoje) ? (e.por_dia[hoje] ?? 0) : null;
+    const ok = e.membros.filter(m => m.ok).length;
+    const gap = i === 0 ? (equipes[1] ? `${sgn(e.total - equipes[1].total)} de vantagem` : 'líder') : `${e.total - lider} do líder`;
+    return `<div class="card team ${e.minha ? 'mine-team' : ''}" style="--tc:${TC(e.nome)}">
+      <div class="top"><span><span class="dot"></span>${esc(nomeEq(e.nome))}${e.minha ? ' <span class="rank">(sua)</span>' : ''}</span><span class="rank">${i+1}º</span></div>
+      <div class="tot num">${e.total}</div><div class="unit">check-ins na semana</div>
+      <div class="row"><span>${esc(gap)}</span><span>hoje <b class="num">${hj === null ? '—' : '+' + hj}</b></span></div>
+      <div class="row"><span><b class="num">${ok}/${e.n}</b> com ${M.meta}+ dias</span>${e.conhecidos < e.n ? `<span>dados de ${e.conhecidos}/${e.n}</span>` : ''}</div>
+    </div>`;
+  }).join('');
+})();
+
+// gráfico de linhas: acumulado por equipe
+(function(){
+  const cobL = dias.filter(d => cob.has(d));
+  $('#chartcap').textContent = cobL.length
+    ? `Soma corrida de check-ins de ${ddmm(dias[0])} até ${ddmm(cobL[cobL.length-1])}. Passe o mouse nos pontos para ver o dia.`
+    : 'Ainda sem dados por dia: aparecem na próxima atualização.';
+  $('#legend').innerHTML = equipes.map(e => `<span style="--tc:${TC(e.nome)}"><i></i>${esc(nomeEq(e.nome))}</span>`).join('');
+  if (!cobL.length) { $('#chart').innerHTML = '<div class="empty">Sem dados por dia ainda.</div>'; return; }
+  const W = 640, H = 280, L = 36, R = 104, T = 12, B = 30;
+  const series = equipes.map(e => { let acc = 0; return { e, pts: cobL.map(d => { acc += (e.por_dia[d] || 0); return { d, v: acc, dia: e.por_dia[d] || 0 }; }) }; });
+  const max = Math.max(4, ...series.flatMap(s => s.pts.map(p => p.v)));
+  const step = Math.pow(10, Math.floor(Math.log10(max))) / (max / Math.pow(10, Math.floor(Math.log10(max))) > 5 ? 1 : 2);
+  const top = Math.ceil(max / step) * step;
+  const x = i => L + (dias.length === 1 ? 0 : i * (W - L - R) / (dias.length - 1));
+  const y = v => T + (H - T - B) * (1 - v / top);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Check-ins acumulados por equipe">`;
+  for (let v = 0; v <= top + 1e-9; v += step) s += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`;
+  dias.forEach((d, i) => s += `<text x="${x(i)}" y="${H-10}" text-anchor="middle"${d === hoje ? ' style="font-weight:700;fill:var(--text)"' : ''}>${ddmm(d)}</text>`);
+  series.forEach(({ e, pts }) => {
+    const path = pts.map((p, k) => `${k ? 'L' : 'M'}${x(dias.indexOf(p.d))},${y(p.v)}`).join('');
+    s += `<path d="${path}" fill="none" stroke="${TC(e.nome)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  series.forEach(({ e, pts }) => pts.forEach(p => {
+    s += `<circle class="pt" cx="${x(dias.indexOf(p.d))}" cy="${y(p.v)}" r="4.5" fill="${TC(e.nome)}" stroke="var(--surface)" stroke-width="2"
+      data-t="${esc(nomeEq(e.nome))}" data-d="${p.d}" data-v="${p.v}" data-n="${p.dia}"/>
+      <circle class="hit" cx="${x(dias.indexOf(p.d))}" cy="${y(p.v)}" r="12" fill="transparent" data-t="${esc(nomeEq(e.nome))}" data-d="${p.d}" data-v="${p.v}" data-n="${p.dia}"/>`;
+  }));
+  // rótulos diretos no fim, sem colisão
+  const ends = series.map(({ e, pts }) => ({ e, v: pts[pts.length-1].v, yy: y(pts[pts.length-1].v), xx: x(dias.indexOf(pts[pts.length-1].d)) }))
+    .sort((a, b) => a.yy - b.yy);
+  for (let i = 1; i < ends.length; i++) if (ends[i].yy - ends[i-1].yy < 15) ends[i].yy = ends[i-1].yy + 15;
+  ends.forEach(o => s += `<text class="end" x="${o.xx + 10}" y="${o.yy + 4}">${esc(nomeEq(o.e.nome))} ${o.v}</text>`);
+  s += '</svg>';
+  const c = $('#chart'); c.innerHTML = s;
+  c.querySelectorAll('.hit').forEach(el => {
+    el.addEventListener('mousemove', ev => showTip(ev, `<b>${el.dataset.t}</b> · ${wd(el.dataset.d)} ${ddmm(el.dataset.d)}<br>no dia: <b>${el.dataset.n}</b> check-ins<br>acumulado: <b>${el.dataset.v}</b>`));
+    el.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+// tabela equipe × dia
+(function(){
+  let h = '<table><thead><tr><th>Equipe</th>' + dias.map(d => `<th class="r ${d === hoje ? 'today' : ''}">${wd(d)}<br>${ddmm(d)}</th>`).join('') + '<th class="r">Total</th></tr></thead><tbody>';
+  equipes.forEach(e => {
+    h += `<tr><td><span class="chip" style="--tc:${TC(e.nome)}">${esc(nomeEq(e.nome))}</span></td>` +
+      dias.map(d => { const fut = d > hoje; const v = cob.has(d) ? e.por_dia[d] : null;
+        return `<td class="r num ${d === hoje ? 'today' : ''} ${fut ? 'fut' : ''}">${fut ? '' : fmt(v)}</td>`; }).join('') +
+      `<td class="r num"><b>${e.total}</b></td></tr>`;
+  });
+  h += '</tbody></table>';
+  $('#daytable').innerHTML = h;
+})();
+
+// elencos: quem tem os 3 dias
+(function(){
+  const meta = M.meta;
+  $('#rosters').innerHTML = equipes.map(e => {
+    const rows = [...e.membros].sort((a, b) => (b.dias ?? -1) - (a.dias ?? -1) || (b.checkins ?? 0) - (a.checkins ?? 0)).map(m => {
+      const cells = dias.map(d => {
+        if (m.desde && d < m.desde) return `<span class="cell fora" title="${wd(d)} ${ddmm(d)}: ainda não era da equipe (entrou em ${ddmm(m.desde)})">–</span>`;
+        const fut = d > hoje, has = cob.has(d), n = has ? (m.por_dia[d] || 0) : null;
+        const cls = ['cell', fut ? 'fut' : '', n > 0 ? 'on' : '', d === hoje ? 'today' : ''].join(' ');
+        return `<span class="${cls}" title="${wd(d)} ${ddmm(d)}: ${fut ? 'ainda não chegou' : (n === null ? 'sem dados' : n + ' check-in(s)')}">${n > 0 ? n : ''}</span>`;
+      }).join('');
+      let st;
+      if (m.dias === null) st = `<span class="st"><span>sem dados</span></span>`;
+      else if (m.ok) st = `<span class="st good"><span class="ic">✓</span>${m.dias} dias</span>`;
+      else if (m.risco) st = `<span class="st crit"><span class="ic">!</span>não dá mais</span>`;
+      else st = `<span class="st warn"><span class="ic">${m.falta}</span>falta${m.falta > 1 ? 'm' : ''} ${m.falta}</span>`;
+      return `<div class="mrow ${m.nome === D.meu_nome ? 'me-row' : ''}"><span class="nm">${esc(m.nome)}${m.desde ? ` <span class="sub">(desde ${ddmm(m.desde)})</span>` : ''}</span><span class="cells">${cells}</span>${st}</div>`;
+    }).join('');
+    const pend = e.membros.filter(m => !m.ok).length;
+    return `<div class="card roster" style="--tc:${TC(e.nome)}"><h3><span><span class="dot"></span>${esc(nomeEq(e.nome))}</span>
+      <span class="sub">${pend ? `${pend} sem ${meta} dias` : `todos com ${meta}+ dias`}</span></h3>${rows}</div>`;
+  }).join('');
+})();
+
+// por dia
+(function(){
+  const disp = dias.filter(d => d <= hoje);
+  let sel = location.hash.match(/dia=(\d{4}-\d\d-\d\d)/)?.[1] || (disp.includes(hoje) ? hoje : disp[disp.length-1] || dias[0]);
+  function render(){
+    $('#daybtns').innerHTML = dias.map(d => `<button data-d="${d}" aria-pressed="${d === sel}" ${d > hoje ? 'disabled' : ''}>${wd(d)} ${ddmm(d)}<small>${d === hoje ? 'hoje' : (cob.has(d) ? 'com dados' : (d > hoje ? 'ainda não' : 'sem dados'))}</small></button>`).join('');
+    $('#daybtns').querySelectorAll('button').forEach(b => b.onclick = () => { sel = b.dataset.d; history.replaceState(null, '', '#dia=' + sel); render(); });
+    $('#daytitle').textContent = `${wd(sel)} ${ddmm(sel)}${sel === hoje ? ' (hoje)' : ''}`;
+    if (!cob.has(sel)) { $('#daybars').innerHTML = '<div class="empty">Ainda sem dados deste dia: aparece na próxima atualização.</div>'; $('#daywho').innerHTML = ''; return; }
+    const ord = [...equipes].sort((a, b) => (b.por_dia[sel] || 0) - (a.por_dia[sel] || 0));
+    const mx = Math.max(1, ...ord.map(e => e.por_dia[sel] || 0));
+    $('#daybars').innerHTML = ord.map(e => `<div class="hbar" style="--tc:${TC(e.nome)}"><span class="chip">${esc(nomeEq(e.nome))}</span>
+      <div class="track"><div class="fill" style="width:${100 * (e.por_dia[sel] || 0) / mx}%"></div></div><b class="num" style="text-align:right">${e.por_dia[sel] || 0}</b></div>`).join('');
+    $('#daywho').innerHTML = ord.map(e => {
+      const fora = m => m.desde && sel < m.desde;
+      const ms = [...e.membros].sort((a, b) => fora(a) - fora(b) || (b.por_dia[sel] || 0) - (a.por_dia[sel] || 0));
+      const sim = ms.filter(m => !fora(m) && (m.por_dia[sel] || 0) > 0).length;
+      const ativos = ms.filter(m => !fora(m)).length;
+      return `<div style="--tc:${TC(e.nome)}"><span class="chip"><b style="color:var(--text)">${esc(nomeEq(e.nome))}</b></span>
+        <div class="sub">${sim}/${ativos} treinaram</div><ul>${ms.map(m => { if (fora(m)) return `<li class="no"><span>– ${esc(m.nome)}</span><span>ainda não era da equipe</span></li>`;
+          const n = m.por_dia[sel] || 0;
+          return `<li class="${n ? '' : 'no'}"><span>${n ? '✓' : '·'} ${esc(m.nome)}</span><span class="num">${n || ''}</span></li>`; }).join('')}</ul></div>`;
+    }).join('');
+  }
+  render();
+})();
+
+// ranking geral
+(function(){
+  let filtro = store.get('gr-filtro') || 'TODAS';
+  const nomes = ['TODAS', ...Object.keys(D.equipes.reduce((a, e) => (a[e.nome] = 1, a), {})), 'SEM EQUIPE'];
+  function render(){
+    $('#filters').innerHTML = nomes.map(n => `<button data-f="${n}" aria-pressed="${n === filtro}">${n === 'TODAS' ? 'Todos' : n === 'SEM EQUIPE' ? 'Sem equipe' : esc(nomeEq(n))}</button>`).join('');
+    $('#filters').querySelectorAll('button').forEach(b => b.onclick = () => { filtro = b.dataset.f; store.set('gr-filtro', filtro); render(); });
+    const linhas = D.ranking.filter(l => filtro === 'TODAS' || (filtro === 'SEM EQUIPE' ? !l.equipe : l.equipe === filtro));
+    $('#ranktable').innerHTML = '<table><thead><tr><th class="r">#</th><th>Nome</th><th>Equipe</th><th class="r">Dias ativos</th><th class="r">Check-ins</th><th class="r">Bônus</th><th class="r">Chk + bônus</th><th class="r">Missões</th></tr></thead><tbody>' +
+      linhas.map(l => `<tr class="${l.nome === D.meu_nome ? 'me' : ''}"><td class="r num">${l.pos ? l.pos + 'º' : '—'}</td><td>${esc(l.nome)}</td>
+        <td>${l.equipe ? `<span class="chip" style="--tc:${TC(l.equipe)}">${esc(nomeEq(l.equipe))}</span>` : '<span class="sub">—</span>'}</td>
+        <td class="r num"><b>${fmt(l.dias)}</b></td><td class="r num">${fmt(l.checkins)}</td><td class="r num">${l.tem_dados ? l.bonus : '—'}</td>
+        <td class="r num">${l.tem_dados ? l.cb : '—'}</td><td class="r num">${l.tem_dados ? l.missoes : '—'}</td></tr>`).join('') + '</tbody></table>';
+  }
+  render();
+})();
+
+// avisos
+(function(){
+  let h = '';
+  if (D.avisos.length) h += '<b>Avisos</b><ul>' + D.avisos.map(a => `<li>${esc(a)}</li>`).join('') + '</ul>';
+  if (D.nao_rec.length) h += '<details><summary>Nomes sem par (adicione em "apelidos")</summary><ul>' + D.nao_rec.map(a => `<li>${esc(a)}</li>`).join('') + '</ul></details>';
+  $('#notes').innerHTML = h;
+})();
+
+// abas (lembra a última)
+const tabs = document.querySelectorAll('nav button');
+function abrir(v){ tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v)); store.set('gr-aba', v); }
+tabs.forEach(b => b.onclick = () => abrir(b.dataset.v));
+abrir(location.hash.startsWith('#dia=') ? 'dia' : (store.get('gr-aba') || 'equipes'));
+})();
+</script>
+</body>
+</html>
